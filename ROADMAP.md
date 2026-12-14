@@ -1,12 +1,18 @@
 # ContractReplay — Roadmap
 
+## Navigation
+
+- [README.md](README.md) — Architecture summary, local verification commands, and benchmark status
+- [TASKS.md](TASKS.md) — Actionable checklist for Days 1–2, Days 3–7, and Phase 3
+- [docs/overview.html](docs/overview.html) — Interactive Italian overview and 3-scenario simulator
+
 > **Scope discipline (Buildathon Dec 14–20, 2026):** v0.1 focuses strictly on **JSON REST, Webhook, Transit JSON, and GraphQL** feeds so every safety and accuracy invariant is empirically proven before expanding format surface. XML/EDI and binary Protobuf/GTFS-RT are explicitly sequenced into Phase 3 after the core JSON oracle and open-weight racing engine clear all hard gates.
 
 ---
 
 ## Phase 1 — Core Engine & 50-Case Empirical Falsification (Days 1–2: Dec 14–15, 2026)
 
-**Status:** Deterministic core & Gates 1–3 **COMPLETE (30/30 PASS)**; Gate 4 ready for Fireworks Nexus Open-Weight key.
+**Status:** Deterministic core & Gates 1–3 **COMPLETE (30/30 PASS; pytest 5/5 in 0.21s)**; Gate 4 ready for Fireworks Nexus Open-Weight key.
 
 - **Deterministic Transport Pre-Gate (`src/contract_replay/pregate.py`)**
   - Suppresses HTTP 429, 500/503, 401/403, Cloudflare HTML interstitials served with HTTP 200, truncated JSON, single-poll network blips, and legitimate off-peak 0-entity transit feeds (**10/10 PASS**).

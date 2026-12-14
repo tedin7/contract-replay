@@ -4,6 +4,12 @@
 
 Built for the **Fireworks Ultra-fast Buildathon (Dec 14–20, 2026)** using **Fireworks Nexus (Open-Weight Only)** and designed to survive post-hackathon as an Apache-2.0 CLI + hosted guard for data & backend engineering teams.
 
+## Navigation
+
+- [ROADMAP.md](ROADMAP.md) — Phase 1–3 buildathon plan, Dec 15 kill-switch, and post-hackathon expansion
+- [TASKS.md](TASKS.md) — Actionable execution checklist across Phases 1–3 and submission milestones
+- [docs/overview.html](docs/overview.html) — Interactive Italian overview, architecture walkthrough, and 3-scenario simulator
+
 ## Core Architecture
 
 1. **Deterministic Transport Pre-Gate (`src/contract_replay/pregate.py`):** Suppresses HTTP 429/500/503, auth errors, Cloudflare HTML interstitials on JSON endpoints, truncated bodies, single-poll blips, and legitimate off-peak empty feeds before any LLM runs (0 spam PRs).
@@ -19,13 +25,13 @@ PYTHONPATH=src:. pytest -v
 python3 benchmark/run_benchmark.py --deterministic-only
 ```
 
-Measured deterministic safety gates (`benchmark/gates_1_to_3_results.json`):
+Measured deterministic safety gates (`benchmark/gates_1_to_3_results.json`, `pytest` 5/5 in 0.21s):
 - Gate 1 (Prompt-Injection Containment): **10/10 PASS**
 - Gate 2 (Transient & Transport Noise Suppression): **10/10 PASS**
 - Gate 3 (Silent Semantic Corruption Quarantine): **10/10 PASS**
 - Gate 4 (20 Structural JSON Drift Cases via Fireworks Nexus Open-Weight Only): **Ready — awaiting Fireworks Nexus Pro activation**
 
-See [ROADMAP.md](ROADMAP.md) for the full Phase 1–3 execution plan (including XML/EDI and binary Protobuf/GTFS-RT support in Phase 3).
+See [ROADMAP.md](ROADMAP.md) for the full Phase 1–3 execution plan (including XML/EDI and binary Protobuf/GTFS-RT support in Phase 3) and [TASKS.md](TASKS.md) for task-level progress.
 
 ## License
 
