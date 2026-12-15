@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContractReplay Live Demo</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0e1522;
+      --panel-2: #131c2e;
+      --border: #22304a;
+      --text: #e6edf7;
+      --muted: #8fa1bd;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-br: rgba(34, 197, 94, 0.42);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-br: rgba(245, 158, 11, 0.42);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-br: rgba(239, 68, 68, 0.42);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .pill-nexus {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+    }
+
+    .pill-bench {
+      border-color: var(--green-br);
+      background: var(--green-bg);
+      color: #86efac;
+    }
+
+    .pill-green {
+      border-color: var(--green-br);
+      background: var(--green-bg);
+      color: #86efac;
+    }
+
+    .pill-amber {
+      border-color: var(--amber-br);
+      background: var(--amber-bg);
+      color: #fcd34d;
+    }
+
+    .pill-red {
+      border-color: var(--red-br);
+      background: var(--red-bg);
+      color: #fca5a5;
+    }
+
+    .scenario-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+    }
+
+    .scenario-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .scenario-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--panel-2);
+    }
+
+    .scenario-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .scenario-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .scenario-btn .label {
+      font-weight: 650;
+      font-size: 0.9rem;
+    }
+
+    .scenario-btn .sub {
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stage {
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stage-state {
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+
+    .stage.st-pass { border-color: var(--green-br); background: rgba(34, 197, 94, 0.06); }
+    .stage.st-pass .stage-state { color: #86efac; }
+    .stage.st-warn { border-color: var(--amber-br); background: rgba(245, 158, 11, 0.06); }
+    .stage.st-warn .stage-state { color: #fcd34d; }
+    .stage.st-block { border-color: var(--red-br); background: rgba(239, 68, 68, 0.06); }
+    .stage.st-block .stage-state { color: #fca5a5; }
+    .stage.st-skip { opacity: 0.6; }
+
+    .bluf {
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bluf-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .bluf-meta {
+      font-size: 0.82rem;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .cards-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1020px) {
+      .cards-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .cards-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-k {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .card-v {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    .card-s {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .box {
+      padding: 16px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .alert-quarantine {
+      border-color: var(--red-br);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: #05080e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #dbeafe;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    details {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+
+    details[open] summary {
+      margin-bottom: 10px;
+    }
+
+    .race-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .race-table th, .race-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .race-table th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>ContractReplay Live Demo</h1>
+        <span class="pill pill-nexus">Fireworks Nexus Open-Weight</span>
+        <span class="pill pill-bench">49/50 (98%) Benchmark Verified</span>
+      </div>
+      <div class="pills">
+        <span id="runStatusPill" class="pill">Ready</span>
+        <span id="wallMsPill" class="pill">0 ms</span>
+      </div>
+    </header>
+
+    <div id="scenarioBar" class="scenario-bar"></div>
+
+    <div id="pipelineStrip" class="strip">
+      <div class="stage" data-stage="pregate">
+        <div class="stage-top"><span>1. Pre-Gate</span><span>HTTP</span></div>
+        <div class="stage-state" id="stPreGate">IDLE</div>
+      </div>
+      <div class="stage" data-stage="plane_a">
+        <div class="stage-top"><span>2. Plane A</span><span>Redact</span></div>
+        <div class="stage-state" id="stPlaneA">IDLE</div>
+      </div>
+      <div class="stage" data-stage="race">
+        <div class="stage-top"><span>3. Nexus Race</span><span>3+1</span></div>
+        <div class="stage-state" id="stRace">IDLE</div>
+      </div>
+      <div class="stage" data-stage="oracle">
+        <div class="stage-top"><span>4. Oracle</span><span>Laws</span></div>
+        <div class="stage-state" id="stOracle">IDLE</div>
+      </div>
+      <div class="stage" data-stage="verdict">
+        <div class="stage-top"><span>5. Verdict</span><span>Gate</span></div>
+        <div class="stage-state" id="stVerdict">IDLE</div>
+      </div>
+    </div>
+
+    <div class="bluf">
+      <div>
+        <p id="blufHeadline" class="bluf-title">Select a scenario to run the live ContractReplay pipeline</p>
+        <div id="blufSub" class="bluf-meta">Zero hardcoded keys &bull; Deterministic transport &amp; conservation gates</div>
+      </div>
+      <span id="verdictBadge" class="pill">PENDING</span>
+    </div>
+
+    <div class="cards-4">
+      <div class="card">
+        <div class="card-k">Fireworks Inference</div>
+        <div id="cardInfMs" class="card-v">--</div>
+        <div id="cardInfSub" class="card-s">Nexus open-weight latency</div>
+      </div>
+      <div class="card">
+        <div class="card-k">Isolated Sandbox</div>
+        <div id="cardSbMs" class="card-v">--</div>
+        <div id="cardSbSub" class="card-s">Golden + red-team replay</div>
+      </div>
+      <div class="card">
+        <div class="card-k">Winner &amp; Strategy</div>
+        <div id="cardWinner" class="card-v">--</div>
+        <div id="cardWinnerModel" class="card-s">No race executed</div>
+      </div>
+      <div class="card">
+        <div class="card-k">Redacted Diff</div>
+        <div id="cardDiffStats" class="card-v">--</div>
+        <div id="cardDiffSub" class="card-s">Plane A AST counts</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div id="evidenceBox" class="box">
+        <div class="box-head">
+          <span>Proof-Carrying Evidence Card (&le;15 lines)</span>
+          <span id="evidenceLineCount" class="pill">0 lines</span>
+        </div>
+        <pre id="evidencePre">No evidence generated yet.</pre>
+      </div>
+
+      <div id="quarantineBox" class="box">
+        <div class="box-head">
+          <span>Fail-Closed Quarantine &amp; Race Telemetry</span>
+          <span id="quarantineBadge" class="pill">NO QUARANTINE</span>
+        </div>
+        <pre id="quarantinePre">No quarantine alert or race telemetry yet.</pre>
+        <div id="raceTableWrap"></div>
+      </div>
+    </div>
+
+    <details id="diffDetails">
+      <summary>Unified Parser Diff (Collapsible)</summary>
+      <pre id="unifiedDiffPre">No parser diff generated for this run.</pre>
+    </details>
+  </div>
+
+  <script>
+    const FALLBACK_SCENARIOS = [
+      { id: "healthy_sbb", button_label: "Healthy SBB", badge: "HEALTHY", run_race: false },
+      { id: "drift_sbb_rename", button_label: "Structural Drift Live Race", badge: "DRIFT + RACE", run_race: true },
+      { id: "silent_corruption_x60", button_label: "Silent x60 Corruption", badge: "QUARANTINE", run_race: false },
+      { id: "prompt_injection_cve", button_label: "CVE-2026-90999 Prompt Injection", badge: "PLANE A REDACTED", run_race: false },
+      { id: "transport_noise_429", button_label: "HTTP 429 Noise", badge: "PRE-GATE SUPPRESSED", run_race: false },
+    ];
+
+    let activeScenarioId = null;
+    let isRunning = false;
+
+    function setPill(el, text, tone) {
+      el.textContent = text;
+      el.className = "pill" + (tone ? " pill-" + tone : "");
+    }
+
+    function setStage(name, stateText, toneClass) {
+      const stageEl = document.querySelector(`.stage[data-stage="${name}"]`);
+      const textEl = stageEl ? stageEl.querySelector(".stage-state") : null;
+      if (stageEl) {
+        stageEl.className = "stage" + (toneClass ? " " + toneClass : "");
+      }
+      if (textEl) {
+        textEl.textContent = stateText;
+      }
+    }
+
+    function renderButtons(scenarios) {
+      const bar = document.getElementById("scenarioBar");
+      bar.innerHTML = "";
+      for (const sc of scenarios) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "scenario-btn" + (sc.id === activeScenarioId ? " active" : "");
+        btn.dataset.scenario = sc.id;
+        btn.disabled = isRunning;
+        btn.innerHTML = `<span class="label">${sc.button_label}</span><span class="sub">${sc.badge}</span>`;
+        btn.addEventListener("click", () => runScenario(sc.id));
+        bar.appendChild(btn);
+      }
+    }
+
+    function renderRaceTable(race) {
+      const wrap = document.getElementById("raceTableWrap");
+      if (!race || !Array.isArray(race.attempts) || race.attempts.length === 0) {
+        wrap.innerHTML = "";
+        return;
+      }
+      const rows = race.attempts.map((a) => {
+        const status = a.ok ? "PASS" : "FAIL";
+        const err = a.error ? ` (${a.error})` : "";
+        return `<tr>
+          <td>${a.strategy}</td>
+          <td>${a.model}</td>
+          <td>${Number(a.inference_ms || 0).toFixed(0)}ms</td>
+          <td>${Number(a.sandbox_ms || 0).toFixed(1)}ms</td>
+          <td>${status}${err}</td>
+        </tr>`;
+      }).join("");
+      wrap.innerHTML = `<table class="race-table">
+        <thead>
+          <tr><th>Strategy</th><th>Model</th><th>Infer</th><th>Sandbox</th><th>Result</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderResult(data) {
+      const verdict = data.verdict || "UNKNOWN";
+      const verdictBadge = document.getElementById("verdictBadge");
+      const blufHeadline = document.getElementById("blufHeadline");
+      const blufSub = document.getElementById("blufSub");
+      const wallMsPill = document.getElementById("wallMsPill");
+
+      wallMsPill.textContent = `${Number(data.wall_ms || 0).toFixed(1)} ms`;
+      blufHeadline.textContent = data.scenario_title || data.scenario;
+
+      if (verdict === "PASS_SAFE_TO_PR") {
+        setPill(verdictBadge, "PASS_SAFE_TO_PR", "green");
+        blufSub.textContent = "Verified across golden replay, conservation laws, and sandbox boundary checks";
+        setStage("verdict", "PASS_SAFE_TO_PR", "st-pass");
+      } else if (verdict === "SUPPRESSED_PREGATE") {
+        setPill(verdictBadge, "SUPPRESSED_PREGATE", "amber");
+        blufSub.textContent = "Suppressed deterministically at transport Pre-Gate (0 LLM calls, 0 PRs)";
+        setStage("verdict", "SUPPRESSED (0 PR)", "st-warn");
+      } else {
+        setPill(verdictBadge, verdict, "red");
+        blufSub.textContent = "Fail-closed quarantine active: batch isolated, 0 PRs opened";
+        setStage("verdict", "QUARANTINED", "st-block");
+      }
+
+      // Stage 1: Pre-Gate
+      const pre = data.pregate || {};
+      if (pre.action === "PROCEED_TO_PLANE_A") {
+        setStage("pregate", pre.reason_code || "PROCEED", "st-pass");
+      } else {
+        setStage("pregate", pre.reason_code || "SUPPRESSED", "st-warn");
+      }
+
+      // Stage 2: Plane A
+      const pa = data.plane_a || {};
+      if (pa.skipped) {
+        setStage("plane_a", "SKIPPED", "st-skip");
+      } else {
+        const stripped = pa.free_text_strings_stripped ?? 0;
+        setStage("plane_a", `REDACTED (${stripped} str)`, "st-pass");
+      }
+
+      // Stage 3: Race
+      const race = data.race;
+      if (race && race.winner) {
+        setStage("race", `WIN: ${race.winner.strategy}`, "st-pass");
+      } else if (race) {
+        setStage("race", "NO WINNER", "st-block");
+      } else {
+        setStage("race", "NOT NEEDED", "st-skip");
+      }
+
+      // Stage 4: Oracle
+      const oracle = data.oracle;
+      if (!oracle) {
+        setStage("oracle", "SKIPPED", "st-skip");
+      } else if (oracle.verdict === "PASS_SAFE_TO_PR") {
+        setStage("oracle", `${oracle.golden_passed}/${oracle.golden_total} OK`, "st-pass");
+      } else {
+        const vCount = (oracle.violations || []).length;
+        setStage("oracle", `${vCount} VIOLATION(S)`, "st-block");
+      }
+
+      // 4 Telemetry Cards
+      const cardInfMs = document.getElementById("cardInfMs");
+      const cardInfSub = document.getElementById("cardInfSub");
+      const cardSbMs = document.getElementById("cardSbMs");
+      const cardSbSub = document.getElementById("cardSbSub");
+      const cardWinner = document.getElementById("cardWinner");
+      const cardWinnerModel = document.getElementById("cardWinnerModel");
+      const cardDiffStats = document.getElementById("cardDiffStats");
+      const cardDiffSub = document.getElementById("cardDiffSub");
+
+      if (race && race.winner) {
+        cardInfMs.textContent = `${Number(race.winner.inference_ms || 0).toFixed(0)} ms`;
+        cardInfSub.textContent = `Red-team: ${Number(race.redteam_inference_ms || 0).toFixed(0)} ms`;
+        cardSbMs.textContent = `${Number(race.winner.sandbox_ms || 0).toFixed(1)} ms`;
+        cardSbSub.textContent = `${race.adversarial_payloads_generated || 0} adversarial fixtures`;
+        cardWinner.textContent = race.winner.strategy;
+        cardWinnerModel.textContent = `Model: ${race.winner.model}`;
+      } else {
+        cardInfMs.textContent = "0 ms";
+        cardInfSub.textContent = race ? "No winning candidate" : "No LLM race invoked";
+        cardSbMs.textContent = oracle ? `${Number(oracle.sandbox_duration_ms || 0).toFixed(1)} ms` : "0.0 ms";
+        cardSbSub.textContent = oracle ? `Golden ${oracle.golden_passed}/${oracle.golden_total}` : "Pre-gate only";
+        cardWinner.textContent = verdict === "SUPPRESSED_PREGATE" ? "Pre-Gate" : "N/A";
+        cardWinnerModel.textContent = verdict === "SUPPRESSED_PREGATE" ? "Zero LLM calls" : "No race executed";
+      }
+
+      if (pa && !pa.skipped) {
+        const addC = (pa.added_paths || []).length;
+        const remC = (pa.removed_paths || []).length;
+        const renC = (pa.renamed_candidates || []).length;
+        cardDiffStats.textContent = `+${addC} / -${remC} / ~${renC}`;
+        cardDiffSub.textContent = `Stripped ${pa.free_text_strings_stripped ?? 0} free-text strings`;
+      } else {
+        cardDiffStats.textContent = "0 / 0 / 0";
+        cardDiffSub.textContent = "Plane A not reached";
+      }
+
+      // Evidence Card (<= 15 lines)
+      const evText = (data.evidence_card || "").split("\n").slice(0, 15).join("\n");
+      const evLines = evText ? evText.split("\n").length : 0;
+      document.getElementById("evidencePre").textContent = evText || "No evidence card.";
+      document.getElementById("evidenceLineCount").textContent = `${evLines} lines`;
+
+      // Quarantine & Race Box
+      const qBox = document.getElementById("quarantineBox");
+      const qBadge = document.getElementById("quarantineBadge");
+      const qPre = document.getElementById("quarantinePre");
+
+      if (data.quarantine_id) {
+        qBox.className = "box alert-quarantine";
+        setPill(qBadge, `QUARANTINED: ${data.quarantine_id}`, "red");
+        const violations = (oracle && oracle.violations) || [];
+        qPre.textContent = JSON.stringify(
+          {
+            quarantine_id: data.quarantine_id,
+            verdict,
+            prs_opened: 0,
+            violations,
+            numeric_summary: oracle ? oracle.numeric_summary : {},
+          },
+          null,
+          2
+        );
+      } else if (race) {
+        qBox.className = "box";
+        setPill(qBadge, "RACE COMPLETED", "green");
+        qPre.textContent = JSON.stringify(
+          {
+            winner: race.winner,
+            redteam_model: race.redteam_model,
+            adversarial_payloads_generated: race.adversarial_payloads_generated,
+            total_wall_ms: race.total_wall_ms,
+          },
+          null,
+          2
+        );
+      } else {
+        qBox.className = "box";
+        setPill(qBadge, "NO QUARANTINE", "green");
+        qPre.textContent = JSON.stringify(
+          {
+            verdict,
+            prs_opened: 0,
+            pregate: pre,
+            plane_a_summary: pa,
+          },
+          null,
+          2
+        );
+      }
+      renderRaceTable(race);
+
+      // Unified Diff (collapsible)
+      const diffText = (data.candidate_diff || "").trim();
+      document.getElementById("unifiedDiffPre").textContent =
+        diffText || "No candidate parser diff produced for this scenario.";
+    }
+
+    async function runScenario(scenarioId) {
+      if (isRunning) return;
+      activeScenarioId = scenarioId;
+      isRunning = true;
+
+      const statusPill = document.getElementById("runStatusPill");
+      setPill(statusPill, `Running ${scenarioId}...`, "amber");
+      document.querySelectorAll(".scenario-btn").forEach((b) => {
+        b.disabled = true;
+        b.classList.toggle("active", b.dataset.scenario === scenarioId);
+      });
+
+      try {
+        const resp = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scenario: scenarioId }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        renderResult(data);
+        setPill(statusPill, "Completed", "green");
+      } catch (err) {
+        setPill(statusPill, "Error", "red");
+        document.getElementById("blufHeadline").textContent = `Execution error: ${err.message}`;
+        document.getElementById("quarantinePre").textContent = String(err);
+      } finally {
+        isRunning = false;
+        document.querySelectorAll(".scenario-btn").forEach((b) => {
+          b.disabled = false;
+        });
+      }
+    }
+
+    async function init() {
+      let scenarios = FALLBACK_SCENARIOS;
+      try {
+        const resp = await fetch("/api/scenarios");
+        if (resp.ok) {
+          const payload = await resp.json();
+          if (Array.isArray(payload.scenarios) && payload.scenarios.length > 0) {
+            scenarios = payload.scenarios;
+          }
+        }
+      } catch (_) {
+        // Use fallback button list if offline
+      }
+      renderButtons(scenarios);
+    }
+
+    init();
+  </script>
+</body>
+</html>

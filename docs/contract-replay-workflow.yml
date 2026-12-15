@@ -1,0 +1,101 @@
+name: ContractReplay Self-Healing Feed Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      feed_name:
+        description: "Feed identifier to check and replay"
+        required: false
+        default: "sbb-stationboard"
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  contract-replay:
+    runs-on: ubuntu-latest
+    env:
+      FEED_NAME: ${{ github.event.inputs.feed_name || 'sbb-stationboard' }}
+      PARSER_PATH: src/parsers/sbb_parser.py
+      GOLDEN_DIR: fixtures/golden
+      INCOMING_PATH: fixtures/incoming/latest.json
+      ARTIFACT_DIR: .contract-replay/run
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install contract-replay
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Deterministic PreGate & Plane A Diff Check
+        id: check
+        continue-on-error: true
+        run: |
+          mkdir -p "$ARTIFACT_DIR"
+          set +e
+          contract-replay check \
+            --feed "$FEED_NAME" \
+            --parser "$PARSER_PATH" \
+            --golden-dir "$GOLDEN_DIR" \
+            --incoming "$INCOMING_PATH" \
+            --out-dir "$ARTIFACT_DIR"
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 2 ]; then
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Plane B Speculative Parallel Patch Race (Fireworks Nexus)
+        id: race
+        if: steps.check.outputs.exit_code == '2'
+        env:
+          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+        run: |
+          set +e
+          contract-replay race \
+            --feed "$FEED_NAME" \
+            --parser "$PARSER_PATH" \
+            --golden-dir "$GOLDEN_DIR" \
+            --incoming "$INCOMING_PATH" \
+            --out-dir "$ARTIFACT_DIR"
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 2 ]; then
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Open Proof-Carrying Pull Request (Exit 0)
+        if: steps.check.outputs.exit_code == '2' && steps.race.outputs.exit_code == '0'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m contract_replay.github_controller \
+            --mode pr \
+            --feed "$FEED_NAME" \
+            --parser "$PARSER_PATH" \
+            --artifact-dir "$ARTIFACT_DIR"
+
+      - name: Fail-Closed Quarantine & Diagnostic Issue (Exit 2)
+        if: steps.check.outputs.exit_code == '2' && steps.race.outputs.exit_code == '2'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m contract_replay.github_controller \
+            --mode quarantine-issue \
+            --feed "$FEED_NAME" \
+            --parser "$PARSER_PATH" \
+            --artifact-dir "$ARTIFACT_DIR"
