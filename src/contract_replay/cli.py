@@ -47,18 +47,12 @@ def _read_input_bytes_and_json(input_path: str | Path) -> tuple[bytes, Any]:
 
 
 def _build_observation(http_status: int, content_type: str, raw_bytes: bytes) -> TransportObservation:
-    try:
-        return TransportObservation(
-            http_status=http_status,
-            content_type=content_type,
-            body_bytes=raw_bytes,
-        )
-    except TypeError:
-        return TransportObservation(
-            http_status=http_status,
-            content_type=content_type,
-            body=raw_bytes.decode("utf-8", errors="replace"),
-        )
+    return TransportObservation(
+        http_status=http_status,
+        content_type=content_type,
+        raw_body=raw_bytes.decode("utf-8", errors="replace"),
+        consecutive_failures=2,
+    )
 
 
 def _is_suppressed(decision: Any) -> bool:
