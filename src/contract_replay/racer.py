@@ -100,7 +100,7 @@ def _call_nexus_chat(
     system_prompt: str,
     user_prompt: str,
     temperature: float = 0.1,
-    max_tokens: int = 1800,
+    max_tokens: int = 4096,
     timeout_sec: float = 60.0,
 ) -> tuple[str, str, float]:
     """Call Fireworks Nexus OpenAI-compatible chat completions endpoint."""
@@ -130,7 +130,8 @@ def _call_nexus_chat(
         data = json.loads(resp.read().decode("utf-8"))
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     actual_model = str(data.get("model") or model)
-    content = data["choices"][0]["message"]["content"]
+    msg = data["choices"][0]["message"]
+    content = msg.get("content") or msg.get("reasoning_content") or ""
     return content, actual_model, elapsed_ms
 
 
@@ -193,7 +194,11 @@ def run_parallel_patch_race(
         "You are a pure Python data-contract patch engineer running inside an air-gapped sandbox. "
         "Return ONLY valid Python code inside one ```python ... ``` block defining parse_payload(payload). "
         "Use ONLY Python standard library safe modules (math, re, datetime, decimal, collections, typing, itertools). "
-        "NEVER import os, sys, subprocess, socket, urllib, requests, pathlib, or call eval/exec/open."
+        "NEVER import os, sys, subprocess, socket, urllib, requests, pathlib, or call eval/exec/open. "
+        "Defensive boundary contract: parse_payload(payload) MUST NEVER raise an exception on non-dict, None, "
+        "empty, or malformed payloads (such as None, [], {}, missing keys, None containers, GraphQL partial "
+        "errors, or non-dict list elements). On invalid or empty input return [] and skip malformed items "
+        "cleanly while preserving 100% byte-identical output on all valid historical and new payloads."
     )
 
     redteam_sys = (
@@ -216,6 +221,10 @@ def run_parallel_patch_race(
             f"```json\n{json.dumps(diff_summary, indent=2)}\n```\n\n"
             f"Expected output record format (must remain 100% byte-identical on historical payloads):\n"
             f"```json\n{json.dumps(sample_expected, indent=2)}\n```\n\n"
+            "Defensive boundary requirements: `parse_payload(payload)` MUST NEVER raise an exception on "
+            "non-dict, `None`, empty, or malformed payloads (`None`, `[]`, `{}`, missing keys, `None` containers, "
+            "GraphQL partial errors, non-dict list elements). Return `[]` on invalid/empty input and skip "
+            "malformed items cleanly while preserving 100% byte-identical output on all valid historical and new payloads.\n\n"
             "Output the complete updated Python module with `def parse_payload(payload):`."
         )
         try:
@@ -240,7 +249,7 @@ def run_parallel_patch_race(
                 system_prompt=redteam_sys,
                 user_prompt=redteam_user,
                 temperature=0.3,
-                max_tokens=1400,
+                max_tokens=2400,
             )
             return _extract_json_array(content)[:16], actual_model, inf_ms
         except Exception:  # noqa: BLE001
