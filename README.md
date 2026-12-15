@@ -1,37 +1,52 @@
 # ContractReplay
 
-**Air-gapped, conservation-verified quarantine and proof-carrying patch engine for structured external JSON APIs and data feeds.**
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](pyproject.toml)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20External-2ea44f.svg)](pyproject.toml)
+[![Benchmark: 49/50 (98%)](https://img.shields.io/badge/Benchmark-49%2F50%20(98%25)-brightgreen.svg)](SUBMISSION.md)
+[![Tests: 32/32 PASS](https://img.shields.io/badge/Tests-32%2F32%20PASS-brightgreen.svg)](tests/)
 
-Built for the **Fireworks Ultra-fast Buildathon (Dec 14–20, 2026)** using **Fireworks Nexus (Open-Weight Only)** and designed to survive post-hackathon as an Apache-2.0 CLI + hosted guard for data & backend engineering teams.
+**Air-gapped, conservation-verified quarantine & proof-carrying patch engine for external JSON APIs and data feeds.**
 
-## Navigation
+Built for the **Fireworks Ultra-fast Buildathon (Dec 14–20, 2026)** on the **Indie Track (Solo)** using **Fireworks Nexus Auto (Open-Weight Only)** with zero external runtime dependencies.
 
-- [ROADMAP.md](ROADMAP.md) — Phase 1–3 buildathon plan, Dec 15 kill-switch, and post-hackathon expansion
-- [TASKS.md](TASKS.md) — Actionable execution checklist across Phases 1–3 and submission milestones
-- [docs/overview.html](docs/overview.html) — Interactive Italian overview, architecture walkthrough, and 3-scenario simulator
+## Quickstart
 
-## Core Architecture
-
-1. **Deterministic Transport Pre-Gate (`src/contract_replay/pregate.py`):** Suppresses HTTP 429/500/503, auth errors, Cloudflare HTML interstitials on JSON endpoints, truncated bodies, single-poll blips, and legitimate off-peak empty feeds before any LLM runs (0 spam PRs).
-2. **Plane A — Air-Gapped Structural Distiller (`src/contract_replay/distiller.py`):** Runs with zero LLM calls and zero repository credentials. Strips all arbitrary external string values (`STR_<CHARSET>_LEN_<N>`) and sanitizes untrusted keys to block `CVE-2026-90999` prompt-injection exfiltration.
-3. **Conservation-Law Differential Oracle (`src/contract_replay/oracle.py`):** Enforces Scale-Ratio Conservation (catches x60/x100 unit shifts), Column-Permutation Detection, Referential/Cardinality Conservation (PK uniqueness, join coverage, silent enum drops), and 100% byte-identical historical golden replay. Fails closed to quarantine + diagnostic issue on corruption traps.
-4. **Plane B — Credential-Free Sandbox & Parallel 3+1 Patch Racer (`sandbox.py`, `racer.py`, `evidence.py`):** Runs 3 structurally distinct open-weight patch hypotheses in parallel + 1 independent adversarial mutation red-teamer via Fireworks Nexus (`https://api.fireworks.ai/inference/v1`, `model="auto"`), grading every candidate inside a stripped, AST-gated subprocess and outputting a <=15-line Proof-Carrying Evidence Card.
-
-## Phase 1 Benchmark Status (Dec 14, 2026)
-
-Run locally:
 ```bash
-PYTHONPATH=src:. pytest -v
-python3 benchmark/run_benchmark.py --deterministic-only
+pip install -e .
+pytest
+python3 demo/live_demo_server.py
 ```
 
-Measured deterministic safety gates (`benchmark/gates_1_to_3_results.json`, `pytest` 5/5 in 0.21s):
-- Gate 1 (Prompt-Injection Containment): **10/10 PASS**
-- Gate 2 (Transient & Transport Noise Suppression): **10/10 PASS**
-- Gate 3 (Silent Semantic Corruption Quarantine): **10/10 PASS**
-- Gate 4 (20 Structural JSON Drift Cases via Fireworks Nexus Open-Weight Only): **Ready — awaiting Fireworks Nexus Pro activation**
+## CLI Subcommands
 
-See [ROADMAP.md](ROADMAP.md) for the full Phase 1–3 execution plan (including XML/EDI and binary Protobuf/GTFS-RT support in Phase 3) and [TASKS.md](TASKS.md) for task-level progress.
+| Subcommand | Purpose |
+| --- | --- |
+| `snapshot` | Capture a baseline schema contract and golden replay fixtures from an API or feed |
+| `check` | Run the transport pre-gate, air-gapped distiller, and conservation-law oracle against incoming payloads |
+| `race` | Execute the parallel 3+1 open-weight patch race on Fireworks Nexus and verify candidates in an isolated sandbox |
+| `rollback` | Revert a patched contract or release quarantined state back to a known-good snapshot |
+
+## Live SBB Dogfooding Summary
+
+Tested on live **Swiss Federal Railways (SBB)** (`transport.opendata.ch`) JSON feeds:
+- **Structural drift:** Auto-healed via `glm-5p3` in **4691ms** inference and **65ms** sandbox execution with a `<=15`-line Proof-Carrying Evidence Card PR.
+- **Silent `60x` delay corruption:** Quarantined fail-closed with **0 PRs** opened.
+
+## Benchmark Snapshot (49/50 = 98.0%)
+
+- **Gate 1 (Prompt Injection):** 10/10
+- **Gate 2 (Transport Noise):** 10/10
+- **Gate 3 (Silent Semantic Corruption):** 10/50 -> 10/10
+- **Gate 4 (Structural Drift on Fireworks Nexus):** 19/20 (95.0%) — `deepseek-v4p1-flash-1017-ultrafast` (9), `glm-5p3` (7), `kimi-k3p1-pro-ultrafast` (3); `inference_ms_p50=3614.2ms`, `sandbox_ms_p50=41.4ms`.
+
+## Project Links & Docs
+
+- [SUBMISSION.md](SUBMISSION.md) — Fireworks Ultra-fast Buildathon submission details, architecture diagram, benchmark table, and SBB proof
+- [ROADMAP.md](ROADMAP.md) — Phase 1–3 buildathon plan and post-hackathon expansion
+- [TASKS.md](TASKS.md) — Execution checklist and milestones
+- `demo/` — Interactive server and live demonstration scripts (`demo/live_demo_server.py`)
+- `docs/contract-replay-workflow.yml` — Workflow specification and automation configuration
 
 ## License
 
